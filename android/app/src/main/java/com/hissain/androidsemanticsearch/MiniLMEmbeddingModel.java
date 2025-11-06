@@ -26,6 +26,15 @@ public class MiniLMEmbeddingModel {
         tokenizer = new BertTokenizer(context);
     }
 
+    // Expose tokenizer helpers for debugging
+    public int[] tokenizeIds(String text) {
+        return tokenizer.tokenize(text, MAX_SEQ_LENGTH);
+    }
+
+    public String[] tokenizeStrings(String text) {
+        return tokenizer.tokens(text, MAX_SEQ_LENGTH);
+    }
+
     public float[] generateEmbedding(String text) throws IOException {
         int[] inputIds = tokenizer.tokenize(text, MAX_SEQ_LENGTH);
         int[] attentionMask = new int[MAX_SEQ_LENGTH];

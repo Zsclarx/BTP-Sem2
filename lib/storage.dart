@@ -62,7 +62,8 @@ class Storage {
     });
     // Log a short preview for debugging
     final preview = embedding.take(6).map((v) => v.toStringAsFixed(5)).join(', ');
-    print('[STORAGE] inserted id=$id page=$page len=${text.length} preview=[$preview]');
+    final wordCount = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+    print('[STORAGE] inserted id=$id page=$page chars=${text.length} words=$wordCount preview=[$preview]');
   }
 
   static Future<List<ChunkRecord>> getAllChunks() async {

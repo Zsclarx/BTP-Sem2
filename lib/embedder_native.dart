@@ -11,6 +11,17 @@ class EmbedderNative {
     return list.map((e) => (e as num).toDouble()).toList();
   }
 
+  /// Tokenize text using native tokenizer (debug)
+  /// Returns a map with keys: 'tokens' -> List<String>, 'ids' -> List<int>
+  static Future<Map<String, dynamic>> tokenize(String text) async {
+    final result = await _channel.invokeMethod('tokenize', {'text': text});
+    if (result == null) return {};
+    final map = Map<String, dynamic>.from(result as Map);
+    final tokens = (map['tokens'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? <String>[];
+    final ids = (map['ids'] as List<dynamic>?)?.map((e) => (e as num).toInt()).toList() ?? <int>[];
+    return {'tokens': tokens, 'ids': ids};
+  }
+
   /// Compare similarity between two texts using native embedding + cosine
   static Future<double> compare(String a, String b) async {
     final result = await _channel.invokeMethod('compare', {'a': a, 'b': b});

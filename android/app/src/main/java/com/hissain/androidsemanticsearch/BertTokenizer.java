@@ -37,21 +37,98 @@ public class BertTokenizer {
         List<String> tokens = new ArrayList<>();
         tokens.add(CLS_TOKEN);
 
-        String[] words = text.toLowerCase().split("\\s+");
+        // Basic split: keep alphanumeric runs and punctuation as separate tokens.
+        String lowered = text.toLowerCase();
+        String[] words = lowered.split("\\s+");
         for (String word : words) {
             if (tokens.size() >= maxLength - 1) {
                 break;
             }
-            tokens.add(vocabMap.containsKey(word) ? word : UNK_TOKEN);
+
+            // Further split word into letter/punctuation pieces to help WordPiece match
+            // e.g., "play." -> [play, .]
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\w+|[^\\w\\s]+").matcher(word);
+            while (m.find()) {
+                if (tokens.size() >= maxLength - 1) break;
+                String piece = m.group();
+                List<String> subTokens = wordpieceTokenize(piece);
+                for (String st : subTokens) {
+                    if (tokens.size() >= maxLength - 1) break;
+                    tokens.add(st);
+                }
+            }
         }
 
         tokens.add(SEP_TOKEN);
 
         int[] ids = new int[maxLength];
-        for (int i = 0; i < tokens.size(); i++) {
+        for (int i = 0; i < tokens.size() && i < maxLength; i++) {
             ids[i] = vocabMap.getOrDefault(tokens.get(i), vocabMap.get(UNK_TOKEN));
         }
 
+        // remaining positions are left as 0 (already default)
         return ids;
+    }
+
+    /**
+     * Return the token strings produced by this tokenizer (no padding).
+     */
+    public String[] tokens(String text, int maxLength) {
+        List<String> tokens = new ArrayList<>();
+        tokens.add(CLS_TOKEN);
+
+        String lowered = text.toLowerCase();
+        String[] words = lowered.split("\\s+");
+        for (String word : words) {
+            if (tokens.size() >= maxLength - 1) {
+                break;
+            }
+
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\w+|[^\\w\\s]+").matcher(word);
+            while (m.find()) {
+                if (tokens.size() >= maxLength - 1) break;
+                String piece = m.group();
+                List<String> subTokens = wordpieceTokenize(piece);
+                for (String st : subTokens) {
+                    if (tokens.size() >= maxLength - 1) break;
+                    tokens.add(st);
+                }
+            }
+        }
+
+        tokens.add(SEP_TOKEN);
+        return tokens.toArray(new String[0]);
+    }
+
+    /**
+     * Greedy WordPiece tokenization for a single token (no whitespace inside).
+     * Returns a list of sub-tokens (may contain "##" prefixes). If nothing matches,
+     * returns a single [UNK] token.
+     */
+    private List<String> wordpieceTokenize(String token) {
+        List<String> output = new ArrayList<>();
+        int len = token.length();
+        int start = 0;
+        while (start < len) {
+            int end = len;
+            String curSubstr = null;
+            while (start < end) {
+                String substr = token.substring(start, end);
+                String candidate = (start == 0) ? substr : ("##" + substr);
+                if (vocabMap.containsKey(candidate)) {
+                    curSubstr = candidate;
+                    break;
+                }
+                end -= 1;
+            }
+            if (curSubstr == null) {
+                output.clear();
+                output.add(UNK_TOKEN);
+                return output;
+            }
+            output.add(curSubstr);
+            start = end;
+        }
+        return output;
     }
 }

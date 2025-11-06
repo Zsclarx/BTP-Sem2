@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.Arrays;
+import java.util.Collections;
 
 /**
  * Minimal MethodChannel plugin exposing embedding generation and comparison.
@@ -75,6 +77,28 @@ public class FlutterEmbedderPlugin {
                         result.success(score);
                     } catch (Exception e) {
                         result.error("COMPARE_ERROR", e.getMessage(), null);
+                    }
+                });
+                break;
+
+            case "tokenize":
+                final String txt = call.argument("text");
+                if (txt == null) {
+                    result.error("INVALID_ARGUMENT", "text is required", null);
+                    return;
+                }
+                executor.submit(() -> {
+                    try {
+                        int[] ids = model.tokenizeIds(txt);
+                        String[] toks = model.tokenizeStrings(txt);
+                        List<Integer> idList = new ArrayList<>();
+                        for (int v : ids) idList.add(v);
+                        Map<String, Object> out = new HashMap<>();
+                        out.put("ids", idList);
+                        out.put("tokens", Arrays.asList(toks));
+                        result.success(out);
+                    } catch (Exception e) {
+                        result.error("TOKENIZE_ERROR", e.getMessage(), null);
                     }
                 });
                 break;
